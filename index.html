@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Crumb — Breadcrumb Navigation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --cream:   #f5f0e8;
+  --cream2:  #ede7d9;
+  --cream3:  #e3dace;
+  --ink:     #1a1612;
+  --ink2:    #3d3830;
+  --ink3:    #6b6458;
+  --ink4:    #9a9088;
+  --rust:    #c8442a;
+  --sage:    #4a7c59;
+  --sky:     #3a6b8a;
+  --amber:   #c87c2a;
+  --lilac:   #7c5c9a;
+  --border:  rgba(26,22,18,0.12);
+  --border2: rgba(26,22,18,0.22);
+  --ff-head: 'Syne', sans-serif;
+  --ff-body: 'Instrument Serif', serif;
+  --ff-mono: 'JetBrains Mono', monospace;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--ff-body);
+  font-size: 16px;
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── SUBTLE GRID PAPER BACKGROUND ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.5;
+}
+
+/* ── TOP BAR ── */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0;
+  z-index: 200;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 32px;
+  height: 56px;
+  background: var(--ink);
+  border-bottom: 2px solid var(--rust);
+}
+.topbar-logo {
+  font-family: var(--ff-head);
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--cream);
+  letter-spacing: -0.02em;
+  display: flex; align-items: center; gap: 10px;
+}
+.logo-mark {
+  width: 22px; height: 22px;
+  background: var(--rust);
+  border-radius: 4px;
+  display: flex; align-items: center; justify-content: center;
+}
+.logo-mark svg { width: 12px; height: 12px; }
+.topbar-tag {
+  font-family: var(--ff-mono);
+  font-size: 10px;
+  color: var(--ink4);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.topbar-pill {
+  background: rgba(200,68,42,0.2);
+  border: 1px solid rgba(200,68,42,0.4);
+  color: #ff9a85;
+  font-family: var(--ff-mono);
+  font-size: 10px;
+  padding: 4px 12px;
+  border-radius: 3px;
+  letter-spacing: 0.08em;
+  animation: blinkPulse 2.5s ease-in-out infinite;
+}
+@keyframes blinkPulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+
+/* ── MAIN LAYOUT ── */
+.shell {
+  position: relative; z-index: 1;
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+  padding-top: 56px;
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  grid-row: 1 / 3;
+  background: var(--cream2);
+  border-right: 1px solid var(--border2);
+  padding: 32px 0;
+  position: sticky;
+  top: 56px;
+  height: calc(100vh - 56px);
+  overflow-y: auto;
+  display: flex; flex-direction: column;
+}
+
+.sidebar-section { margin-bottom: 32px; }
+.sidebar-label {
+  font-family: var(--ff-mono);
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink4);
+  padding: 0 24px;
+  margin-bottom: 8px;
+}
+.sidebar-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 24px;
+  font-family: var(--ff-head);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink3);
+  cursor: pointer;
+  transition: all 0.18s;
+  border-left: 3px solid transparent;
+  text-decoration: none;
+}
+.sidebar-item:hover { color: var(--ink); background: var(--cream3); }
+.sidebar-item.active { color: var(--rust); border-left-color: var(--rust); background: rgba(200,68,42,0.06); }
+.sidebar-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.5; flex-shrink: 0; }
+.sidebar-badge {
+  margin-left: auto;
+  font-family: var(--ff-mono);
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--cream);
+  opacity: 0.6;
+}
+
+.sidebar-divider { height: 1px; background: var(--border); margin: 16px 24px; }
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 24px;
+  border-top: 1px solid var(--border);
+  font-family: var(--ff-mono);
+  font-size: 10px;
+  color: var(--ink4);
+  line-height: 1.8;
+}
+
+/* ── PAGE HEADER BAR ── */
+.page-header-bar {
+  grid-column: 2;
+  background: var(--cream);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 48px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.page-header-bar h1 {
+  font-family: var(--ff-head);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink2);
+  letter-spacing: 0.02em;
+}
+.header-actions { display: flex; gap: 8px; }
+.hbtn {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  padding: 6px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.18s;
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--ink3);
+}
+.hbtn:hover { background: var(--cream2); color: var(--ink); }
+.hbtn.primary { background: var(--rust); color: #fff; border-color: var(--rust); }
+.hbtn.primary:hover { background: #a8341c; }
+
+/* ── MAIN CONTENT ── */
+.main {
+  grid-column: 2;
+  padding: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 64px;
+}
+
+/* ── INTRO BLOCK ── */
+.intro-block {
+  max-width: 680px;
+}
+.intro-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  color: var(--rust);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+.intro-eyebrow::before {
+  content: '';
+  width: 20px; height: 1px;
+  background: var(--rust);
+}
+.intro-title {
+  font-family: var(--ff-head);
+  font-size: clamp(36px, 4vw, 56px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  margin-bottom: 20px;
+  color: var(--ink);
+}
+.intro-title em {
+  font-family: var(--ff-body);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--rust);
+}
+.intro-sub {
+  font-size: 18px;
+  color: var(--ink3);
+  line-height: 1.65;
+  font-style: italic;
+}
+
+/* ── BREADCRUMB SHOWCASE ── */
+.showcase-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.bc-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: box-shadow 0.25s, transform 0.25s;
+}
+.bc-card:hover { box-shadow: 0 12px 40px rgba(26,22,18,0.1); transform: translateY(-2px); }
+.bc-card.wide { grid-column: 1 / -1; }
+
+.bc-card-top {
+  background: var(--ink);
+  padding: 14px 20px;
+  display: flex; align-items: center; gap: 10px;
+}
+.mac-dots { display: flex; gap: 6px; }
+.mac-dots i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.dot-r { background: #ff5f57; }
+.dot-y { background: #febc2e; }
+.dot-g { background: #28c840; }
+.bc-card-url {
+  flex: 1;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-family: var(--ff-mono);
+  font-size: 10px;
+  color: rgba(255,255,255,0.4);
+  text-align: center;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: color 0.3s;
+}
+.style-tag {
+  font-family: var(--ff-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  padding: 3px 9px;
+  border-radius: 3px;
+  text-transform: uppercase;
+}
+.tag-rust   { background: rgba(200,68,42,0.25); color: #ff9a85; }
+.tag-sage   { background: rgba(74,124,89,0.25); color: #7ecb9a; }
+.tag-sky    { background: rgba(58,107,138,0.25); color: #7ec4e8; }
+.tag-amber  { background: rgba(200,124,42,0.25); color: #f0c080; }
+.tag-lilac  { background: rgba(124,92,154,0.25); color: #c4a0e8; }
+
+.bc-card-body {
+  padding: 32px 28px 24px;
+  display: flex; flex-direction: column; gap: 20px;
+}
+.bc-name {
+  font-family: var(--ff-head);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink4);
+}
+.bc-desc {
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  color: var(--ink4);
+  padding-top: 16px;
+  border-top: 1px dashed var(--border);
+  line-height: 1.7;
+}
+
+/* ── THE ACTUAL BREADCRUMBS ── */
+
+/* 1. PILL */
+.bcrumb-pill {
+  display: inline-flex; align-items: center; gap: 3px;
+  background: var(--cream2);
+  border: 1px solid var(--border2);
+  border-radius: 999px;
+  padding: 4px 6px;
+}
+.bcrumb-pill .c {
+  padding: 6px 14px; border-radius: 999px;
+  font-family: var(--ff-head); font-size: 13px; font-weight: 600;
+  color: var(--ink3); cursor: pointer;
+  transition: all 0.2s; user-select: none;
+  display: flex; align-items: center; gap: 6px;
+}
+.bcrumb-pill .c:hover { background: var(--cream3); color: var(--ink); }
+.bcrumb-pill .c.on { background: var(--rust); color: #fff; }
+.bcrumb-pill .s { color: var(--ink4); font-size: 12px; }
+
+/* 2. UNDERLINE */
+.bcrumb-line {
+  display: flex; align-items: flex-end; gap: 0;
+  border-bottom: 2px solid var(--border);
+}
+.bcrumb-line .c {
+  padding: 8px 16px; font-family: var(--ff-head); font-size: 13px; font-weight: 600;
+  color: var(--ink4); cursor: pointer; transition: all 0.2s;
+  border-bottom: 3px solid transparent; margin-bottom: -2px;
+  user-select: none; border-radius: 6px 6px 0 0;
+}
+.bcrumb-line .c:hover { color: var(--ink2); background: var(--cream2); }
+.bcrumb-line .c.on { color: var(--sage); border-bottom-color: var(--sage); }
+.bcrumb-line .s { color: var(--border2); font-size: 18px; padding-bottom: 10px; }
+
+/* 3. CHEVRON STRIP */
+.bcrumb-chev {
+  display: flex; align-items: stretch;
+  border-radius: 8px; overflow: hidden;
+  border: 1px solid var(--border2);
+  width: fit-content;
+}
+.bcrumb-chev .c {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 22px 10px 26px;
+  font-family: var(--ff-head); font-size: 13px; font-weight: 600;
+  color: var(--ink3); background: var(--cream2);
+  cursor: pointer; position: relative;
+  transition: all 0.2s; border-right: 1px solid var(--border); user-select: none;
+}
+.bcrumb-chev .c:first-child { padding-left: 16px; }
+.bcrumb-chev .c:hover { background: var(--cream3); color: var(--ink); }
+.bcrumb-chev .c.on { background: var(--sky); color: #fff; border-right-color: transparent; }
+.bcrumb-chev .c::after {
+  content: ''; position: absolute; right: -11px; top: 0;
+  width: 0; height: 100%;
+  border-top: 22px solid transparent;
+  border-bottom: 22px solid transparent;
+  border-left: 11px solid var(--cream2);
+  z-index: 2; transition: border-left-color 0.2s;
+}
+.bcrumb-chev .c:hover::after { border-left-color: var(--cream3); }
+.bcrumb-chev .c.on::after { border-left-color: var(--sky); }
+.bcrumb-chev .c:last-child::after { display: none; }
+.bcrumb-chev .c:last-child { border-right: none; }
+
+/* 4. STEP DOTS */
+.bcrumb-steps {
+  display: flex; align-items: center; width: 100%;
+}
+.bcrumb-steps .step {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  cursor: pointer; flex: 1; position: relative;
+}
+.sdot {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 2px solid var(--border2); background: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--ff-mono); font-size: 12px; font-weight: 500;
+  color: var(--ink4); transition: all 0.25s; z-index: 1;
+}
+.bcrumb-steps .step.done .sdot { background: rgba(74,124,89,0.1); border-color: var(--sage); color: var(--sage); }
+.bcrumb-steps .step.on .sdot { background: var(--amber); border-color: var(--amber); color: #fff; box-shadow: 0 0 0 5px rgba(200,124,42,0.15); }
+.bcrumb-steps .step:hover:not(.on):not(.done) .sdot { border-color: var(--amber); color: var(--amber); }
+.slabel { font-family: var(--ff-head); font-size: 10px; font-weight: 700; letter-spacing: 0.04em; color: var(--ink4); white-space: nowrap; }
+.bcrumb-steps .step.done .slabel { color: var(--sage); }
+.bcrumb-steps .step.on .slabel { color: var(--amber); }
+.sline { flex: 1; height: 2px; background: var(--border2); margin-bottom: 24px; transition: background 0.3s; }
+.sline.done { background: var(--sage); }
+
+/* 5. FLOATING TAGS (wide) */
+.bcrumb-tags {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.bcrumb-tags .c {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 18px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px; background: #fff;
+  font-family: var(--ff-head); font-size: 13px; font-weight: 600;
+  color: var(--ink3); cursor: pointer;
+  transition: all 0.22s; user-select: none;
+}
+.bcrumb-tags .c:hover { border-color: var(--border2); color: var(--ink); background: var(--cream2); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(26,22,18,0.08); }
+.bcrumb-tags .c.on { background: var(--lilac); border-color: var(--lilac); color: #fff; }
+.bcrumb-tags .arr { color: var(--ink4); font-size: 18px; font-weight: 300; user-select: none; }
+
+/* ── PATH READOUT ── */
+.path-readout {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 16px;
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: var(--ff-mono);
+  font-size: 11px; color: var(--ink4);
+}
+.path-val { color: var(--ink); font-weight: 500; }
+
+/* ── LIVE PREVIEW PANEL ── */
+.live-panel {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.live-panel-header {
+  background: var(--cream2);
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.live-panel-title {
+  font-family: var(--ff-head);
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--ink3);
+  display: flex; align-items: center; gap: 10px;
+}
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--rust); animation: blinkPulse 1.5s ease-in-out infinite; }
+.live-panel-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0;
+}
+.lp-col {
+  padding: 28px 24px;
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.lp-col:last-child { border-right: none; }
+.lp-col-label { font-family: var(--ff-mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink4); margin-bottom: 4px; }
+.lp-col-val { font-family: var(--ff-head); font-size: 22px; font-weight: 800; color: var(--ink); }
+.lp-col-val.rust { color: var(--rust); }
+.lp-col-val.sage { color: var(--sage); }
+.lp-col-val.amber { color: var(--amber); }
+.lp-col-sub { font-family: var(--ff-mono); font-size: 10px; color: var(--ink4); }
+
+/* ── SELECTOR TABS ── */
+.style-selector {
+  display: flex; gap: 0;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--cream2);
+  width: fit-content;
+}
+.sstab {
+  padding: 8px 18px;
+  font-family: var(--ff-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink3);
+  cursor: pointer;
+  transition: all 0.18s;
+  border-right: 1px solid var(--border);
+  user-select: none;
+  letter-spacing: 0.04em;
+}
+.sstab:last-child { border-right: none; }
+.sstab:hover { color: var(--ink); background: var(--cream3); }
+.sstab.on { background: var(--ink); color: var(--cream); }
+
+/* ── REVEAL ── */
+.reveal { opacity: 0; transform: translateY(20px); transition: opacity 0.5s, transform 0.5s; }
+.reveal.vis { opacity: 1; transform: none; }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--cream2); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="topbar-logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 12 12" fill="none"><path d="M2 2h3v3H2zM7 2h3v3H7zM2 7h3v3H2zM7 7h3v3H7z" fill="white" opacity="0.8"/></svg>
+    </div>
+    Crumb
+  </div>
+  <span class="topbar-tag">breadcrumb navigation · ui kit</span>
+  <span class="topbar-pill">● live demo</span>
+</header>
+
+<div class="shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Components</div>
+      <a class="sidebar-item active" href="#showcase" onclick="setSidebar(this)">
+        <span class="sidebar-dot"></span> Breadcrumbs
+        <span class="sidebar-badge">5</span>
+      </a>
+      <a class="sidebar-item" href="#showcase" onclick="setSidebar(this)">
+        <span class="sidebar-dot"></span> Pagination
+      </a>
+      <a class="sidebar-item" href="#showcase" onclick="setSidebar(this)">
+        <span class="sidebar-dot"></span> Tabs
+      </a>
+      <a class="sidebar-item" href="#showcase" onclick="setSidebar(this)">
+        <span class="sidebar-dot"></span> Steppers
+      </a>
+    </div>
+
+    <div class="sidebar-divider"></div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Styles</div>
+      <a class="sidebar-item" href="#" onclick="scrollToCard('card1');setSidebar(this);return false">
+        <span class="sidebar-dot" style="color:var(--rust)"></span> Pill Capsule
+      </a>
+      <a class="sidebar-item" href="#" onclick="scrollToCard('card2');setSidebar(this);return false">
+        <span class="sidebar-dot" style="color:var(--sage)"></span> Underline Trail
+      </a>
+      <a class="sidebar-item" href="#" onclick="scrollToCard('card3');setSidebar(this);return false">
+        <span class="sidebar-dot" style="color:var(--sky)"></span> Chevron Arrow
+      </a>
+      <a class="sidebar-item" href="#" onclick="scrollToCard('card4');setSidebar(this);return false">
+        <span class="sidebar-dot" style="color:var(--amber)"></span> Step Progress
+      </a>
+      <a class="sidebar-item" href="#" onclick="scrollToCard('card5');setSidebar(this);return false">
+        <span class="sidebar-dot" style="color:var(--lilac)"></span> Floating Tags
+      </a>
+    </div>
+
+    <div class="sidebar-divider"></div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Resources</div>
+      <a class="sidebar-item" href="#" onclick="setSidebar(this)"><span class="sidebar-dot"></span> Usage Guide</a>
+      <a class="sidebar-item" href="#" onclick="setSidebar(this)"><span class="sidebar-dot"></span> Accessibility</a>
+      <a class="sidebar-item" href="#" onclick="setSidebar(this)"><span class="sidebar-dot"></span> Changelog</a>
+    </div>
+
+    <div class="sidebar-footer">
+      v2.4.1 — stable<br/>
+      5 components<br/>
+      0 dependencies<br/>
+      MIT License
+    </div>
+  </aside>
+
+  <!-- PAGE HEADER -->
+  <div class="page-header-bar">
+    <h1>Breadcrumb Navigation — All Styles</h1>
+    <div class="header-actions">
+      <button class="hbtn">Copy all</button>
+      <button class="hbtn primary">Download kit</button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <main class="main" id="showcase">
+
+    <!-- INTRO -->
+    <div class="intro-block reveal">
+      <div class="intro-eyebrow">UI Component</div>
+      <h1 class="intro-title">Breadcrumb<br/><em>Navigation</em></h1>
+      <p class="intro-sub">
+        Five distinct, production-ready styles. Click any crumb on each card to see it navigate live.
+      </p>
+    </div>
+
+    <!-- LIVE STATS PANEL -->
+    <div class="live-panel reveal" style="transition-delay:0.1s">
+      <div class="live-panel-header">
+        <div class="live-panel-title"><div class="live-dot"></div>Live interaction stats</div>
+        <div class="style-selector">
+          <div class="sstab on" onclick="setSTab(this,'all')">All</div>
+          <div class="sstab" onclick="setSTab(this,'light')">Light</div>
+          <div class="sstab" onclick="setSTab(this,'dark')">Dark</div>
+        </div>
+      </div>
+      <div class="live-panel-body">
+        <div class="lp-col">
+          <div class="lp-col-label">Total clicks</div>
+          <div class="lp-col-val rust" id="stat-clicks">0</div>
+          <div class="lp-col-sub">across all styles</div>
+        </div>
+        <div class="lp-col">
+          <div class="lp-col-label">Active style</div>
+          <div class="lp-col-val sage" id="stat-style">—</div>
+          <div class="lp-col-sub">last interacted</div>
+        </div>
+        <div class="lp-col">
+          <div class="lp-col-label">Current crumb</div>
+          <div class="lp-col-val amber" id="stat-crumb">—</div>
+          <div class="lp-col-sub">last selected</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHOWCASE GRID -->
+    <div class="showcase-grid reveal" style="transition-delay:0.15s" id="card-grid">
+
+      <!-- CARD 1: PILL -->
+      <div class="bc-card" id="card1">
+        <div class="bc-card-top">
+          <div class="mac-dots"><i class="dot-r"></i><i class="dot-y"></i><i class="dot-g"></i></div>
+          <div class="bc-card-url" id="url1">crumb.ui/shop/electronics/laptops</div>
+          <span class="style-tag tag-rust">pill</span>
+        </div>
+        <div class="bc-card-body">
+          <div class="bc-name">Style 01 — Pill Capsule</div>
+          <nav class="bcrumb-pill" id="bc1">
+            <a class="c" onclick="nav('bc1',0,'Pill','Home',['crumb.ui','crumb.ui/shop','crumb.ui/shop/electronics','crumb.ui/shop/electronics/laptops'],'url1')">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M2 6.5L8 2l6 4.5V14a.5.5 0 01-.5.5h-4v-3.5h-3V14.5h-4A.5.5 0 012 14V6.5z"/></svg>
+              Home
+            </a>
+            <span class="s">/</span>
+            <a class="c" onclick="nav('bc1',1,'Pill','Shop',['crumb.ui','crumb.ui/shop','crumb.ui/shop/electronics','crumb.ui/shop/electronics/laptops'],'url1')">Shop</a>
+            <span class="s">/</span>
+            <a class="c" onclick="nav('bc1',2,'Pill','Electronics',['crumb.ui','crumb.ui/shop','crumb.ui/shop/electronics','crumb.ui/shop/electronics/laptops'],'url1')">Electronics</a>
+            <span class="s">/</span>
+            <a class="c on" onclick="nav('bc1',3,'Pill','Laptops',['crumb.ui','crumb.ui/shop','crumb.ui/shop/electronics','crumb.ui/shop/electronics/laptops'],'url1')">Laptops</a>
+          </nav>
+          <div class="path-readout" id="pr1">
+            <span>›</span><span class="path-val">crumb.ui/shop/electronics/laptops</span>
+          </div>
+          <div class="bc-desc">// rounded pill container · per-crumb hover fill · active gets rust background</div>
+        </div>
+      </div>
+
+      <!-- CARD 2: UNDERLINE -->
+      <div class="bc-card" id="card2">
+        <div class="bc-card-top">
+          <div class="mac-dots"><i class="dot-r"></i><i class="dot-y"></i><i class="dot-g"></i></div>
+          <div class="bc-card-url" id="url2">crumb.ui/library/design/components</div>
+          <span class="style-tag tag-sage">underline</span>
+        </div>
+        <div class="bc-card-body">
+          <div class="bc-name">Style 02 — Underline Trail</div>
+          <nav class="bcrumb-line" id="bc2">
+            <a class="c" onclick="nav('bc2',0,'Underline','Home',['crumb.ui','crumb.ui/library','crumb.ui/library/design','crumb.ui/library/design/components'],'url2')">Home</a>
+            <span class="s">›</span>
+            <a class="c" onclick="nav('bc2',1,'Underline','Library',['crumb.ui','crumb.ui/library','crumb.ui/library/design','crumb.ui/library/design/components'],'url2')">Library</a>
+            <span class="s">›</span>
+            <a class="c" onclick="nav('bc2',2,'Underline','Design',['crumb.ui','crumb.ui/library','crumb.ui/library/design','crumb.ui/library/design/components'],'url2')">Design</a>
+            <span class="s">›</span>
+            <a class="c on" onclick="nav('bc2',3,'Underline','Components',['crumb.ui','crumb.ui/library','crumb.ui/library/design','crumb.ui/library/design/components'],'url2')">Components</a>
+          </nav>
+          <div class="path-readout" id="pr2">
+            <span>›</span><span class="path-val">crumb.ui/library/design/components</span>
+          </div>
+          <div class="bc-desc">// bottom border tab pattern · sage accent underline · minimal editorial feel</div>
+        </div>
+      </div>
+
+      <!-- CARD 3: CHEVRON -->
+      <div class="bc-card" id="card3">
+        <div class="bc-card-top">
+          <div class="mac-dots"><i class="dot-r"></i><i class="dot-y"></i><i class="dot-g"></i></div>
+          <div class="bc-card-url" id="url3">crumb.ui/dashboard/analytics/revenue</div>
+          <span class="style-tag tag-sky">chevron</span>
+        </div>
+        <div class="bc-card-body">
+          <div class="bc-name">Style 03 — Chevron Arrow</div>
+          <nav class="bcrumb-chev" id="bc3">
+            <a class="c" onclick="nav('bc3',0,'Chevron','Home',['crumb.ui','crumb.ui/dashboard','crumb.ui/dashboard/analytics','crumb.ui/dashboard/analytics/revenue'],'url3')">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M2 6.5L8 2l6 4.5V14a.5.5 0 01-.5.5h-4v-3.5h-3V14.5h-4A.5.5 0 012 14V6.5z"/></svg>
+              Home
+            </a>
+            <a class="c" onclick="nav('bc3',1,'Chevron','Dashboard',['crumb.ui','crumb.ui/dashboard','crumb.ui/dashboard/analytics','crumb.ui/dashboard/analytics/revenue'],'url3')">Dashboard</a>
+            <a class="c" onclick="nav('bc3',2,'Chevron','Analytics',['crumb.ui','crumb.ui/dashboard','crumb.ui/dashboard/analytics','crumb.ui/dashboard/analytics/revenue'],'url3')">Analytics</a>
+            <a class="c on" onclick="nav('bc3',3,'Chevron','Revenue',['crumb.ui','crumb.ui/dashboard','crumb.ui/dashboard/analytics','crumb.ui/dashboard/analytics/revenue'],'url3')">Revenue</a>
+          </nav>
+          <div class="path-readout" id="pr3">
+            <span>›</span><span class="path-val">crumb.ui/dashboard/analytics/revenue</span>
+          </div>
+          <div class="bc-desc">// directional arrow via CSS clip · sky blue active fill · dashboard hierarchy feel</div>
+        </div>
+      </div>
+
+      <!-- CARD 4: STEPS -->
+      <div class="bc-card" id="card4">
+        <div class="bc-card-top">
+          <div class="mac-dots"><i class="dot-r"></i><i class="dot-y"></i><i class="dot-g"></i></div>
+          <div class="bc-card-url" id="url4">crumb.ui/checkout — step 3 of 5</div>
+          <span class="style-tag tag-amber">steps</span>
+        </div>
+        <div class="bc-card-body">
+          <div class="bc-name">Style 04 — Step Progress</div>
+          <div class="bcrumb-steps" id="bc4">
+            <div class="step done" onclick="step(0)"><div class="sdot">✓</div><span class="slabel">Cart</span></div>
+            <div class="sline done" id="sl0"></div>
+            <div class="step done" onclick="step(1)"><div class="sdot">✓</div><span class="slabel">Address</span></div>
+            <div class="sline done" id="sl1"></div>
+            <div class="step on" onclick="step(2)"><div class="sdot">3</div><span class="slabel">Payment</span></div>
+            <div class="sline" id="sl2"></div>
+            <div class="step" onclick="step(3)"><div class="sdot">4</div><span class="slabel">Review</span></div>
+            <div class="sline" id="sl3"></div>
+            <div class="step" onclick="step(4)"><div class="sdot">5</div><span class="slabel">Done</span></div>
+          </div>
+          <div class="path-readout" id="pr4">
+            <span>›</span><span class="path-val" id="step-val">step 3 / 5 — Payment</span>
+          </div>
+          <div class="bc-desc">// dot indicators with checkmarks · amber active ring glow · connector line fills on complete</div>
+        </div>
+      </div>
+
+      <!-- CARD 5: FLOATING TAGS (WIDE) -->
+      <div class="bc-card wide" id="card5">
+        <div class="bc-card-top">
+          <div class="mac-dots"><i class="dot-r"></i><i class="dot-y"></i><i class="dot-g"></i></div>
+          <div class="bc-card-url" id="url5">crumb.ui/docs/api/v3/endpoints</div>
+          <span class="style-tag tag-lilac">floating tags</span>
+        </div>
+        <div class="bc-card-body">
+          <div class="bc-name">Style 05 — Floating Tag Cards</div>
+          <nav class="bcrumb-tags" id="bc5">
+            <a class="c" onclick="nav('bc5',0,'Tags','Home',['crumb.ui','crumb.ui/docs','crumb.ui/docs/api','crumb.ui/docs/api/v3','crumb.ui/docs/api/v3/endpoints'],'url5')">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M2 6.5L8 2l6 4.5V14a.5.5 0 01-.5.5h-4v-3.5h-3V14.5h-4A.5.5 0 012 14V6.5z"/></svg>
+              Home
+            </a>
+            <span class="arr">›</span>
+            <a class="c" onclick="nav('bc5',1,'Tags','Docs',['crumb.ui','crumb.ui/docs','crumb.ui/docs/api','crumb.ui/docs/api/v3','crumb.ui/docs/api/v3/endpoints'],'url5')">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><rect x="2" y="2" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.5" fill="none"/><path d="M5 6h6M5 9.5h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              Docs
+            </a>
+            <span class="arr">›</span>
+            <a class="c" onclick="nav('bc5',2,'Tags','API',['crumb.ui','crumb.ui/docs','crumb.ui/docs/api','crumb.ui/docs/api/v3','crumb.ui/docs/api/v3/endpoints'],'url5')">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 8h5M8 5.5v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              API
+            </a>
+            <span class="arr">›</span>
+            <a class="c" onclick="nav('bc5',3,'Tags','v3',['crumb.ui','crumb.ui/docs','crumb.ui/docs/api','crumb.ui/docs/api/v3','crumb.ui/docs/api/v3/endpoints'],'url5')">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M3 4l5 8 5-8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              v3
+            </a>
+            <span class="arr">›</span>
+            <a class="c on" onclick="nav('bc5',4,'Tags','Endpoints',['crumb.ui','crumb.ui/docs','crumb.ui/docs/api','crumb.ui/docs/api/v3','crumb.ui/docs/api/v3/endpoints'],'url5')">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M3 5h10M3 8.5h6M3 12h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              Endpoints
+            </a>
+          </nav>
+          <div class="path-readout" id="pr5">
+            <span>›</span><span class="path-val">crumb.ui/docs/api/v3/endpoints</span>
+          </div>
+          <div class="bc-desc">// individual card per crumb · icons per section · hover lifts card · lilac active fill · best for dev docs</div>
+        </div>
+      </div>
+
+    </div><!-- /showcase-grid -->
+
+  </main><!-- /main -->
+</div><!-- /shell -->
+
+<script>
+  let totalClicks = 0;
+  const stepNames = ['Cart','Address','Payment','Review','Done'];
+
+  function nav(navId, activeIdx, styleName, crumbName, paths, urlId) {
+    const nav = document.getElementById(navId);
+    nav.querySelectorAll('.c').forEach((c, i) => c.classList.toggle('on', i === activeIdx));
+
+    const pr = document.getElementById('pr' + navId.replace('bc',''));
+    if (pr) pr.querySelector('.path-val').textContent = paths[activeIdx] || '';
+
+    const url = document.getElementById(urlId);
+    if (url) url.textContent = paths[activeIdx] || '';
+
+    totalClicks++;
+    document.getElementById('stat-clicks').textContent = totalClicks;
+    document.getElementById('stat-style').textContent  = styleName;
+    document.getElementById('stat-crumb').textContent  = crumbName;
+  }
+
+  function step(idx) {
+    const steps = document.querySelectorAll('#bc4 .step');
+    const lines  = document.querySelectorAll('#bc4 .sline');
+    steps.forEach((s, i) => {
+      s.classList.remove('done','on');
+      const dot = s.querySelector('.sdot');
+      if (i < idx)      { s.classList.add('done'); dot.textContent = '✓'; }
+      else if (i===idx) { s.classList.add('on');   dot.textContent = i+1; }
+      else              { dot.textContent = i+1; }
+    });
+    lines.forEach((l, i) => l.classList.toggle('done', i < idx));
+    document.getElementById('step-val').textContent = 'step '+(idx+1)+' / 5 — '+stepNames[idx];
+    document.getElementById('url4').textContent = 'crumb.ui/checkout — step '+(idx+1)+' of 5';
+
+    totalClicks++;
+    document.getElementById('stat-clicks').textContent = totalClicks;
+    document.getElementById('stat-style').textContent  = 'Steps';
+    document.getElementById('stat-crumb').textContent  = stepNames[idx];
+  }
+
+  function setSidebar(el) {
+    document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+    el.classList.add('active');
+    return false;
+  }
+
+  function scrollToCard(id) {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function setSTab(el, val) {
+    document.querySelectorAll('.sstab').forEach(t => t.classList.remove('on'));
+    el.classList.add('on');
+  }
+
+  // Scroll reveal
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('vis'); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+</script>
+</body>
+</html>
